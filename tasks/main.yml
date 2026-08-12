@@ -162,7 +162,8 @@
   when: nixos_extra_configs is defined
   notify: nixos-rebuild
 
-- set_fact:
+- name: Discover nixos_custom_files_*
+  set_fact:
     nixos_custom_files: |
       {{ nixos_custom_files | default([]) + lookup('vars', item) }}
   loop: |
