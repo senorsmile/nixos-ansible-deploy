@@ -256,7 +256,10 @@ nixos_flake_config: |
                   {% endfor %}
                   {% endif %}
 
-                  nix.settings.experimental-features = "nix-command flakes";
+                  nix.settings.experimental-features = [
+                    "nix-command"
+                    "flakes"
+                  ];
 
                   networking.hostName = lib.mkOverride 49 "{{ inventory_hostname | mandatory}}";
                   {% if nixos_host_domain is defined %}
