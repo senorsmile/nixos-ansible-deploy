@@ -63,6 +63,11 @@ nixos_flake_config: |
           url = "{{ extra_input.url }}"; # {{ extra_input.url_comment | default("") }}
           {% if extra_input.follow_nixpkgs is defined and extra_input.follow_nixpkgs %}
           inputs.nixpkgs.follows = "nixpkgs";
+
+          {% endif %}
+          {% if extra_input.flake is defined %}
+          flake = {% if extra_input.flake %}true{% else %}false{% endif %};
+
           {% endif %}
         };
 
@@ -124,6 +129,31 @@ nixos_flake_config: |
 
         # https://discourse.nixos.org/t/do-flakes-also-set-the-system-channel/19798/16
         nixPath = "/etc/nixPath";
+
+        {% if nixos_flakes_overlays is defined %}
+        {% for overlay in nixos_flakes_overlays %}
+        {{ overlay.def | indent(width=4, first=true) }}
+        {% endfor %}
+        {% endif %}
+
+        {% if nixos_flakes_overlays is defined and
+            (
+              ( nixos_flakes_overlays.pkgs_import is defined
+                and
+                nixos_flakes_overlays.pkgs_import
+              ) or
+              ( nixos_flakes_overlays.pkgs_import is not defined )
+            )
+        %}
+        pkgs = import nixpkgs {
+          inherit system;
+          overlays = [
+            {% for overlay in nixos_flakes_overlays %}
+            {{ overlay.name }}
+            {% endfor %}
+          ];
+        };
+        {% endif %}
 
       in {
         nixosConfigurations."{{ nixos_systemname | mandatory }}" = nixpkgs.lib.nixosSystem {
@@ -217,6 +247,14 @@ nixos_flake_config: |
 
               ({ config, pkgs, inputs, lib, modulesPath,{% if nixos_nixpkgs_unstable is defined and nixos_nixpkgs_unstable %} pkgs-unstable,{% endif %}... }: {
                   nixpkgs.config.allowUnfree = {% if nix_unfree is defined and not nix_unfree %}false{% else %}true{% endif %}; {# default to true #}
+
+                  {% if nixos_flakes_overlays is defined %}
+                  {% for overlay in nixos_flakes_overlays %}
+                  nixpkgs.overlays = [
+                    {{ overlay.name }}
+                  ];
+                  {% endfor %}
+                  {% endif %}
 
                   nix.settings.experimental-features = "nix-command flakes";
 
