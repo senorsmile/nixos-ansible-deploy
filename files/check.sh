@@ -25,10 +25,17 @@ nix-check-upgrades-better ()
     if [[ -L "$tempdir/result" ]]; then
         rm "$tempdir/result";
     fi;
-    eval time sudo nixos-rebuild build "$flakes_params" "$args";
+    # --keep-going: build everything not blocked by a failure, list errors at
+    # the end. Supported by nixos-rebuild-ng (>= 26.11) only; the old bash
+    # nixos-rebuild (<= 26.05) rejects unknown flags, so probe --help.
+    local keep_going="";
+    if nixos-rebuild --help 2>&1 | grep -q -- '--keep-going'; then
+        keep_going="--keep-going";
+    fi;
+    eval time sudo nixos-rebuild build $keep_going "$flakes_params" "$args";
     if [[ ! -d "$tempdir/result" ]]; then
       echo -en "***************************** \nrun it again to create result dir after build-host success\n***************************** \n"
-      eval time sudo nixos-rebuild build "$flakes_params"
+      eval time sudo nixos-rebuild build $keep_going "$flakes_params"
     fi
     nvd diff /run/current-system "$tempdir/result";
     popd &> /dev/null
